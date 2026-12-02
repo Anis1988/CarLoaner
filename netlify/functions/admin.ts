@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { json, recordFail, sameOrigin, tooManyFails } from '../lib/http';
 import { checkSetupCode, hasPassword, login, passwordProblem, setPassword, setupCode, validToken } from '../lib/auth';
 import { photoStore, readData, writeData } from '../lib/store';
+import { keyStatus } from '../lib/keys';
 import { SEED } from '../lib/seed';
 
 export const config = { path: '/api/admin' };
@@ -67,6 +68,7 @@ const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('uploadPhoto'), dataUrl: z.string().max(6_000_000) }),
   z.object({ action: z.literal('addSamples') }),
   z.object({ action: z.literal('removeSamples') }),
+  z.object({ action: z.literal('keys') }),
 ]);
 
 const photoId = (url: string) => url.match(/id=([\w-]+)/)?.[1];
@@ -121,6 +123,9 @@ export default async (req: Request): Promise<Response> => {
     if (bad) return json({ error: bad }, 400);
     return json({ token: await setPassword(body.password) });
   }
+
+  // Which server settings are in place (owner only, never the values). Reaching here means the store answered.
+  if (body.action === 'keys') return json({ keys: keyStatus(true) });
 
   if (body.action === 'uploadPhoto') {
     const m = body.dataUrl.match(/^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/);

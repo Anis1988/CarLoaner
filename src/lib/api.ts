@@ -1,4 +1,4 @@
-import type { Car, Shop, SiteData } from './types';
+import type { Car, KeyState, Shop, SiteData } from './types';
 
 export type Data = SiteData & { sample: boolean };
 
@@ -72,6 +72,7 @@ export const adminApi = {
   uploadPhoto: (dataUrl: string) => admin<{ url: string }>({ action: 'uploadPhoto', dataUrl }),
   addSamples: () => admin<Data>({ action: 'addSamples' }),
   removeSamples: () => admin<Data>({ action: 'removeSamples' }),
+  keys: () => admin<{ keys: KeyState[] }>({ action: 'keys' }),
 };
 
 /**

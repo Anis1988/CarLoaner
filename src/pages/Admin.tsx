@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthError, adminApi, getData, session, shrinkLogo, shrinkPhoto, type Data } from '../lib/api';
 import * as Ic from '../components/Icons';
-import type { Car, Shop } from '../lib/types';
+import type { Car, KeyState, Shop } from '../lib/types';
 import { Money } from '../components/Car';
 import { Dock } from '../components/Dock';
 
@@ -131,6 +131,39 @@ function PasswordForm() {
       </div>
       {msg && (msg.ok ? <p className="rounded-2xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">{msg.text}</p> : <Err msg={msg.text} />)}
       <button className="btn-primary" disabled={!cur || !p1 || !p2 || busy} onClick={() => void save()}>{busy ? <span className="spinner" /> : 'Changer'}</button>
+    </section>
+  );
+}
+
+/** 🗝️ The settings the site's server needs (only whether each one is in place, never its value). */
+function KeysCard({ onAuth }: { onAuth: () => void }) {
+  const [keys, setKeys] = useState<KeyState[] | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    adminApi.keys().then((r) => setKeys(r.keys)).catch((e) => (e instanceof AuthError ? onAuth() : setErr(e instanceof Error ? e.message : String(e))));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <section className="card rise space-y-3 p-5">
+      <div>
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">🗝️ Clés sur le serveur</h2>
+        <p className="text-sm muted">Les réglages secrets du site, rangés chez Netlify. Seul leur état est affiché, jamais leur valeur.</p>
+      </div>
+      <Err msg={err} />
+      {!keys && !err && <p className="muted"><span className="spinner" /></p>}
+      {keys && (
+        <ul className="space-y-2">
+          {keys.map((k) => (
+            <li key={k.name} className="panel space-y-1 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900 dark:text-white">{k.name}</span>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${k.set ? 'bg-emerald-500/10 text-emerald-700 ring-emerald-500/30 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 ring-amber-500/30 dark:text-amber-200'}`}>{k.set ? '✓ Configuré' : '○ Manquant'}</span>
+              </div>
+              <p className="text-sm text-slate-700 dark:text-slate-300">{k.for}</p>
+              <p className="text-xs muted">{k.env.map((e) => <code key={e} className="me-1 rounded bg-slate-900/[0.06] px-1.5 py-0.5 text-slate-800 dark:bg-white/[0.08] dark:text-slate-200">{e}</code>)} {k.how}</p>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -470,7 +503,7 @@ export function Admin() {
     { key: 'cars' as const, label: `Voitures (${data.cars.length})`, short: 'Voitures', icon: <Ic.Car className="h-4 w-4" />, dockIcon: <Ic.Car /> },
     { key: 'shop' as const, label: 'Agence', short: 'Agence', icon: <Ic.Info className="h-4 w-4" />, dockIcon: <Ic.Info /> },
     { key: 'site' as const, label: 'Mon site', short: 'Mon site', icon: <Ic.Image className="h-4 w-4" />, dockIcon: <Ic.Image /> },
-    { key: 'security' as const, label: 'Mot de passe', short: 'Mot de passe', icon: <Ic.Shield className="h-4 w-4" />, dockIcon: <Ic.Shield /> },
+    { key: 'security' as const, label: 'Sécurité', short: 'Sécurité', icon: <Ic.Shield className="h-4 w-4" />, dockIcon: <Ic.Shield /> },
   ];
   const go = (k: typeof tab) => (setTab(k), k === 'cars' && setEdit(null), window.scrollTo({ top: 0, behavior: 'smooth' }));
   const STATUS_SEL = {
@@ -511,7 +544,10 @@ export function Admin() {
       </div>
 
       {tab === 'security' ? (
-        <PasswordForm />
+        <>
+          <PasswordForm />
+          <KeysCard onAuth={() => setLogged(false)} />
+        </>
       ) : tab === 'site' ? (
         <SiteForm shop={data.shop} onSaved={setData} onAuth={() => setLogged(false)} />
       ) : tab === 'shop' ? (

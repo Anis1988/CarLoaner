@@ -55,3 +55,12 @@ export interface SiteData {
   shop: Shop;
   cars: Car[];
 }
+
+/** One server setting in the owner's "Clés sur le serveur" list: only whether it is set, never its value. */
+export interface KeyState {
+  name: string;
+  env: string[];
+  for: string;
+  how: string;
+  set: boolean;
+}
