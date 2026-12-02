@@ -19,7 +19,8 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export const getData = () => req<Data>('/api/data');
+/** `fresh`: skip the 30 s cache (the owner's page must never start from an older copy, or saving would undo a recent change). */
+export const getData = (fresh = false) => req<Data>(fresh ? `/api/data?fresh=${Date.now()}` : '/api/data', fresh ? { cache: 'no-store' } : undefined);
 
 const TOKEN = 'cl.ownerToken';
 /** The owner's session (30 days on this device). The password itself is never stored on the phone. */

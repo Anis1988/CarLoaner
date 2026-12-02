@@ -458,7 +458,7 @@ export function Admin() {
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    if (logged) getData().then(setData).catch((e) => setErr(e instanceof Error ? e.message : String(e)));
+    if (logged) getData(true).then(setData).catch((e) => setErr(e instanceof Error ? e.message : String(e)));
   }, [logged]);
   // Any "session expired" answer sends the owner back to the login screen.
   useEffect(() => {
